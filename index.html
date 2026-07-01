@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>アルファベットかるた (Alphabet Karuta)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome for beautiful icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts: Andika (手書きに近い教育用に最適なアルファベットフォント) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Andika:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* 教科書体ブロック体に適したフォント指定 */
+        .alphabet-font {
+            font-family: 'Andika', sans-serif;
+        }
+
+        /* かるたカードのホバー効果とアクティブ効果 */
+        .karuta-card {
+            transition: all 0.2s ease-in-out;
+            touch-action: manipulation;
+        }
+        .karuta-card:active {
+            transform: scale(0.95);
+        }
+
+        /* 画面に完全に収めるための最大高さ制限 */
+        .game-area-max-height {
+            max-height: calc(100vh - 120px);
+        }
+
+        /* 不正解時のブルブル震えるアニメーション */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-6px); }
+            75% { transform: translateX(6px); }
+        }
+        .shake-animation {
+            animation: shake 0.3s ease-in-out;
+        }
+    </style>
+</head>
+<body class="bg-indigo-50 min-h-screen flex flex-col items-center justify-center font-sans overflow-hidden select-none">
+
+    <!-- メインコンテナ -->
+    <main class="w-full max-w-4xl h-screen flex flex-col p-2 md:p-4 justify-between">
+        
+        <!-- ヘッダーエリア -->
+        <header class="text-center py-1 md:py-2 flex justify-between items-center bg-white px-4 rounded-xl shadow-sm border border-indigo-100 shrink-0">
+            <h1 class="text-lg md:text-2xl font-black text-indigo-700 tracking-wider flex items-center gap-2">
+                <i class="fa-solid fa-graduation-cap text-yellow-400"></i>
+                <span>アルファベットかるた</span>
+            </h1>
+            <div id="score-display" class="hidden text-sm md:text-lg font-bold text-slate-700">
+                のこり: <span id="remaining-count" class="text-indigo-600 text-xl">0</span> / 10 問
+            </div>
+            <div>
+                <button id="home-btn" class="hidden px-3 py-1 text-xs md:text-sm bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-lg transition" onclick="showMenu()">
+                    <i class="fa-solid fa-house mr-1"></i> メニュー
+                </button>
+            </div>
+        </header>
+
+        <!-- コンテンツエリア -->
+        <div class="flex-grow flex items-center justify-center my-2 overflow-hidden game-area-max-height">
+            
+            <!-- 1. メニュー画面 -->
+            <div id="menu-screen" class="w-full max-w-md bg-white p-6 rounded-2xl shadow-xl border-2 border-indigo-200 flex flex-col gap-6 text-center">
+                <div class="space-y-2">
+                    <p class="text-sm text-slate-500 font-medium">えいごを たのしく おぼえよう！</p>
+                    <h2 class="text-xl md:text-2xl font-bold text-slate-800">あそぶモードをえらぼう</h2>
+                </div>
+
+                <div class="flex flex-col gap-3">
+                    <!-- モード① -->
+                    <button onclick="startGame(1)" class="w-full py-4 px-5 bg-gradient-to-r from-emerald-400 to-teal-500 hover:from-emerald-500 hover:to-teal-600 text-white font-bold rounded-xl shadow-md transition-all transform hover:-translate-y-0.5 flex items-center justify-between">
+                        <span class="flex items-center gap-3 text-left">
+                            <span class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-lg">①</span>
+                            <div>
+                                <div class="text-base md:text-lg">おとをきいてあてよう</div>
+                                <div class="text-xs text-emerald-100 font-normal">発音を聞いて、正しい文字をタップ</div>
+                            </div>
+                        </span>
+                        <i class="fa-solid fa-volume-high text-xl"></i>
+                    </button>
+
+                    <!-- モード② -->
+                    <button onclick="startGame(2)" class="w-full py-4 px-5 bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 text-white font-bold rounded-xl shadow-md transition-all transform hover:-translate-y-0.5 flex items-center justify-between">
+                        <span class="flex items-center gap-3 text-left">
+                            <span class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-lg">②</span>
+                            <div>
+                                <div class="text-base md:text-lg">こもじ ➔ おおもじ</div>
+                                <div class="text-xs text-amber-100 font-normal">小文字を見て、正しい大文字をタップ</div>
+                            </div>
+                        </span>
+                        <i class="fa-solid fa-arrow-right-left text-xl"></i>
+                    </button>
+
+                    <!-- モード③ -->
+                    <button onclick="startGame(3)" class="w-full py-4 px-5 bg-gradient-to-r from-sky-400 to-blue-500 hover:from-sky-500 hover:to-blue-600 text-white font-bold rounded-xl shadow-md transition-all transform hover:-translate-y-0.5 flex items-center justify-between">
+                        <span class="flex items-center gap-3 text-left">
+                            <span class="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-lg">③</span>
+                            <div>
+                                <div class="text-base md:text-lg">おおもじ ➔ こもじ</div>
+                                <div class="text-xs text-sky-100 font-normal">大文字を見て、正しい小文字をタップ</div>
+                            </div>
+                        </span>
+                        <i class="fa-solid fa-arrow-right-left text-xl"></i>
+                    </button>
+                </div>
+
+                <div class="text-xs text-slate-400 bg-slate-50 p-2 rounded-lg" id="menu-notice">
+                    ※モード①は音量をオンにしてお楽しみください。
+                </div>
+            </div>
+
+            <!-- 2. ゲーム本番画面 -->
+            <div id="game-screen" class="hidden w-full h-full flex flex-col justify-between gap-2 max-w-4xl">
+                
+                <!-- お題表示 & アシスト操作エリア -->
+                <div class="bg-white p-3 rounded-xl shadow-sm border border-slate-100 flex items-center justify-between shrink-0">
+                    <!-- 左: 音声リピート・お題表示 -->
+                    <div class="flex items-center gap-4">
+                        <!-- 音声ボタン（モード①のみ表示、JSで制御） -->
+                        <button id="sound-btn" onclick="playQuestionSound()" class="w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 text-white flex items-center justify-center shadow-md transition-all duration-150 shrink-0">
+                            <i class="fa-solid fa-volume-high text-xl animate-bounce"></i>
+                        </button>
+                        
+                        <div id="question-text-container" class="flex flex-col">
+                            <span class="text-xs text-slate-500 font-bold" id="question-label">おとをきいてね！</span>
+                            <!-- モード2, 3用のお題表示 -->
+                            <div id="text-question-box" class="hidden h-12 w-16 border-2 border-dashed border-indigo-400 rounded-lg flex items-center justify-center bg-indigo-50">
+                                <span id="text-question-char" class="text-3xl font-extrabold text-indigo-700 alphabet-font">A</span>
+                            </div>
+                            <span id="speech-hint" class="text-xs text-indigo-500 font-semibold cursor-pointer underline hidden" onclick="playQuestionSound()">もういちどきく</span>
+                        </div>
+                    </div>
+
+                    <!-- 中央: 丸バツ・正誤フィードバック演出表示 -->
+                    <div id="feedback-display" class="text-center font-bold text-lg flex items-center justify-center gap-2 px-3 py-1 rounded-full">
+                        <!-- 動的に中身が書き換わります -->
+                    </div>
+
+                    <!-- 右: 音声をもう一度聞く（モード①のみ表示） -->
+                    <div id="right-assist-box">
+                        <button onclick="playQuestionSound()" class="px-3 py-1.5 text-xs bg-amber-100 text-amber-800 font-bold rounded-lg hover:bg-amber-200 flex items-center gap-1">
+                            <i class="fa-solid fa-circle-question"></i>
+                            <span>おとをきく</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- かるたボード (4x2の計8枚の選択肢。縦横比を最適化して一画面に収める) -->
+                <div class="flex-grow grid grid-cols-4 gap-2 md:gap-3 items-center justify-center content-center max-h-[70vh]">
+                    <!-- 8枚 of カード枠 (JavaScriptで動的生成) -->
+                    <div id="karuta-grid" class="contents">
+                        <!-- JSでカードが挿入されます -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 3. 結果発表画面 -->
+            <div id="result-screen" class="hidden w-full max-w-md bg-white p-6 rounded-2xl shadow-2xl border-2 border-indigo-200 text-center flex flex-col gap-6">
+                <div>
+                    <span class="text-5xl">🏆</span>
+                    <h2 class="text-2xl font-black text-indigo-700 mt-2">クリアおめでとう！</h2>
+                    <p class="text-slate-500 text-sm mt-1">さいごまで よくがんばったね！</p>
+                </div>
+
+                <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-100 flex justify-around">
+                    <div>
+                        <div class="text-xs text-slate-500 font-bold">せいかい数</div>
+                        <div class="text-2xl font-black text-indigo-600">10 / 10</div>
+                    </div>
+                    <div class="border-r border-indigo-200"></div>
+                    <div>
+                        <div class="text-xs text-slate-500 font-bold">タイム</div>
+                        <div class="text-2xl font-black text-slate-700"><span id="clear-time">0</span>秒</div>
+                    </div>
+                </div>
+
+                <button onclick="showMenu()" class="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>もういちど あそぶ</span>
+                </button>
+            </div>
+
+        </div>
+
+        <!-- 下部バー -->
+        <footer class="text-center text-[10px] text-slate-400 py-1 shrink-0 flex justify-between items-center px-4">
+            <span>© アルファベットかるた</span>
+            <span id="voice-status" class="text-emerald-600 font-medium">読み上げ音声: 準備完了</span>
+        </footer>
+
+    </main>
+
+    <!-- モーダル: 正解・不正解のポップアップ演出 -->
+    <div id="feedback-overlay" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 pointer-events-none opacity-0 transition-opacity duration-150">
+        <div id="feedback-symbol" class="transform scale-50 transition-transform duration-150 text-8xl md:text-9xl font-bold">
+            <!-- ⭕ or ❌ -->
+        </div>
+    </div>
+
+    <script>
+        // --- ゲーム状態管理 ---
+        const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+        let currentMode = 1; // 1: 音声のみ, 2: 小文字->大文字, 3: 大文字->小文字
+        let gameActive = false;
+        
+        let questionList = []; // 出題リスト (10問)
+        let currentQuestionIdx = 0; // 現在の問題インデックス
+        let currentAnswer = ""; // 現在の正解の文字 (かるた上に表示されるもの)
+        let currentVoiceTrigger = ""; // 音声合成で発音する文字
+        
+        let choices = []; // 現在の8つの選択肢
+        let startTime = 0;
+        let timerInterval = null;
+
+        // 音声合成オブジェクト
+        const synth = window.speechSynthesis;
+        let preferredVoice = null;
+
+        // Web Audio APIによる効果音ジェネレータ
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            if (type === 'correct') {
+                // ピコーンという正解音
+                const now = audioCtx.currentTime;
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.setValueAtTime(659.25, now + 0.1); // E5
+                gainNode.gain.setValueAtTime(0.15, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'wrong') {
+                // ブーという不正解音
+                const now = audioCtx.currentTime;
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                gainNode.gain.setValueAtTime(0.15, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            }
+        }
+
+        // 音声の準備
+        function initSpeech() {
+            if (!synth) {
+                document.getElementById('voice-status').textContent = "音声読み上げ非対応ブラウザです";
+                document.getElementById('voice-status').className = "text-rose-500 font-medium";
+                return;
+            }
+            
+            const loadVoices = () => {
+                const voices = synth.getVoices();
+                preferredVoice = voices.find(v => v.lang.startsWith('en-US')) || 
+                                 voices.find(v => v.lang.startsWith('en')) || 
+                                 voices[0];
+                
+                if (preferredVoice) {
+                    document.getElementById('voice-status').textContent = `音声準備完了 (${preferredVoice.name})`;
+                }
+            };
+
+            loadVoices();
+            if (synth.onvoiceschanged !== undefined) {
+                synth.onvoiceschanged = loadVoices;
+            }
+        }
+        initSpeech();
+
+        // 発音 (アルファベットの純粋な音のみ)
+        function speak(text, rate = 0.75) {
+            if (!synth) return;
+            synth.cancel(); // 途中の音声を切る
+            
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.voice = preferredVoice;
+            utterance.lang = 'en-US';
+            utterance.rate = rate;
+            synth.speak(utterance);
+        }
+
+        // --- 画面切り替え ---
+        function showMenu() {
+            document.getElementById('menu-screen').classList.remove('hidden');
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('score-display').classList.add('hidden');
+            document.getElementById('home-btn').classList.add('hidden');
+            gameActive = false;
+            clearInterval(timerInterval);
+        }
+
+        // --- ゲーム開始 ---
+        function startGame(mode) {
+            currentMode = mode;
+            currentQuestionIdx = 0;
+            gameActive = true;
+            
+            const shuffledAlphabet = [...ALPHABET].sort(() => Math.random() - 0.5);
+            questionList = shuffledAlphabet.slice(0, 10);
+
+            // 画面表示切り替え
+            document.getElementById('menu-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('score-display').classList.remove('hidden');
+            document.getElementById('home-btn').classList.remove('hidden');
+
+            // モードに応じた音声UIの表示/非表示の切り替え
+            if (currentMode === 1) {
+                document.getElementById('sound-btn').classList.remove('hidden');
+                document.getElementById('speech-hint').classList.remove('hidden');
+                document.getElementById('right-assist-box').classList.remove('hidden');
+                document.getElementById('voice-status').classList.remove('hidden');
+            } else {
+                // ②、③のモードは音声関連要素を全て隠す
+                document.getElementById('sound-btn').classList.add('hidden');
+                document.getElementById('speech-hint').classList.add('hidden');
+                document.getElementById('right-assist-box').classList.add('hidden');
+                document.getElementById('voice-status').classList.add('hidden');
+            }
+
+            // タイマー開始
+            startTime = Date.now();
+            
+            nextQuestion();
+        }
+
+        // --- 次の問題をセットアップ ---
+        function nextQuestion() {
+            if (currentQuestionIdx >= 10) {
+                endGame();
+                return;
+            }
+
+            document.getElementById('remaining-count').textContent = 10 - currentQuestionIdx;
+            
+            const fb = document.getElementById('feedback-display');
+            fb.innerHTML = `<span class="text-slate-500 text-sm">第 ${currentQuestionIdx + 1} 問</span>`;
+            fb.className = "text-center font-bold text-lg flex items-center justify-center gap-2 px-3 py-1 rounded-full";
+
+            const targetChar = questionList[currentQuestionIdx];
+            currentVoiceTrigger = targetChar; 
+
+            // 各モードに応じた正解とレイアウトの設定
+            if (currentMode === 1) {
+                currentAnswer = targetChar;
+                document.getElementById('question-label').textContent = "おとをよくきいてね！";
+                document.getElementById('text-question-box').classList.add('hidden');
+            } else if (currentMode === 2) {
+                currentAnswer = targetChar; 
+                document.getElementById('question-label').textContent = "この「こもじ」の「おおもじ」をえらんでね！";
+                document.getElementById('text-question-box').classList.remove('hidden');
+                document.getElementById('text-question-char').textContent = targetChar.toLowerCase();
+            } else if (currentMode === 3) {
+                currentAnswer = targetChar.toLowerCase(); 
+                document.getElementById('question-label').textContent = "この「おおもじ」の「こもじ」をえらんでね！";
+                document.getElementById('text-question-box').classList.remove('hidden');
+                document.getElementById('text-question-char').textContent = targetChar;
+            }
+
+            const dummyPool = ALPHABET.filter(char => char !== targetChar);
+            const shuffledDummies = dummyPool.sort(() => Math.random() - 0.5).slice(0, 7);
+            
+            choices = [targetChar, ...shuffledDummies];
+            if (currentMode === 3) {
+                choices = choices.map(c => c.toLowerCase());
+            }
+            choices.sort(() => Math.random() - 0.5);
+
+            renderKarutaBoard();
+
+            // モード①のときだけ自動的に発音する
+            if (currentMode === 1) {
+                setTimeout(() => {
+                    playQuestionSound();
+                }, 300);
+            }
+        }
+
+        // --- 音声を鳴らす (モード1のみ機能) ---
+        function playQuestionSound() {
+            if (!gameActive || currentMode !== 1) return;
+            speak(currentVoiceTrigger);
+        }
+
+        // --- 四線＋文字を正確に描画するSVG ---
+        function renderKarutaBoard() {
+            const grid = document.getElementById('karuta-grid');
+            grid.innerHTML = "";
+
+            choices.forEach((char) => {
+                const isLowercase = (char === char.toLowerCase());
+
+                const card = document.createElement('button');
+                card.className = "karuta-card bg-white rounded-2xl p-1 md:p-2 shadow-md border-2 border-indigo-100 hover:border-indigo-400 hover:shadow-lg focus:outline-none flex flex-col justify-center items-center relative overflow-hidden h-full max-h-[150px] aspect-video md:aspect-square cursor-pointer";
+                card.onclick = () => handleChoice(char, card);
+
+                // --- SVGの作成 ---
+                // viewBox：100x100
+                // 第1線 (赤、上端基準): y=25
+                // 第2線 (グレー点線、小文字の上限): y=45
+                // 第3線 (赤、ベースライン): y=65  ←一番太い
+                // 第4線 (グレー、下に伸びる文字の下限): y=85
+                const svgNS = "http://www.w3.org/2000/svg";
+                const svg = document.createElementNS(svgNS, "svg");
+                svg.setAttribute("viewBox", "0 0 100 100");
+                svg.setAttribute("class", "w-full h-full max-w-[120px]");
+
+                const lines = [
+                    { y: 25, stroke: "#ef4444", strokeWidth: "0.8", dash: "none" },   // 第1線
+                    { y: 45, stroke: "#94a3b8", strokeWidth: "0.6", dash: "3,3" },  // 第2線
+                    { y: 65, stroke: "#ef4444", strokeWidth: "1.2", dash: "none" },   // 第3線
+                    { y: 85, stroke: "#94a3b8", strokeWidth: "0.6", dash: "none" }    // 第4線
+                ];
+
+                lines.forEach(lineConfig => {
+                    const line = document.createElementNS(svgNS, "line");
+                    line.setAttribute("x1", "5");
+                    line.setAttribute("y1", lineConfig.y);
+                    line.setAttribute("x2", "95");
+                    line.setAttribute("y2", lineConfig.y);
+                    line.setAttribute("stroke", lineConfig.stroke);
+                    line.setAttribute("stroke-width", lineConfig.strokeWidth);
+                    if (lineConfig.dash !== "none") {
+                        line.setAttribute("stroke-dasharray", lineConfig.dash);
+                    }
+                    svg.appendChild(line);
+                });
+
+                const text = document.createElementNS(svgNS, "text");
+                text.setAttribute("x", "50");
+                text.setAttribute("text-anchor", "middle");
+                text.setAttribute("class", "alphabet-font font-semibold fill-slate-800");
+
+                // --- 小学校の指導要領（手書きブロック体 Andika）を完全に再現するミリ単位アラインメント ---
+                if (isLowercase) {
+                    // 下に突き出る文字「g, p, q, y」
+                    // 丸い頭を第2線(45)〜第3線(65)にきれいに収め、下の棒が第4線(85)の真上にぴったり接するように調整
+                    if (["g", "p", "q", "y"].includes(char)) {
+                        text.setAttribute("font-size", "59px");  // 高さを伸ばすためにサイズを拡大
+                        text.setAttribute("y", "69.0");          // 丸の上端を45に維持しつつ、足を85に届かせるためにyを絶妙に下げる
+                    } 
+                    // j も下に伸びる文字（点は第1線付近、下端は第4線）
+                    else if (char === 'j') {
+                        text.setAttribute("font-size", "59px");
+                        text.setAttribute("y", "69.0");
+                    }
+                    // 上に伸びる小文字（b, d, f, h, k, l, t）
+                    // 上端が第1線(25)、下端が第3線(65)
+                    else if (["b", "d", "f", "h", "k", "l", "t"].includes(char)) {
+                        text.setAttribute("font-size", "55px");
+                        text.setAttribute("y", "65.0");
+                    } 
+                    // 通常の中央に収まる小文字 (a, c, e, m, n, o, r, s, u, v, w, x, z)
+                    // 上端が第2線(45)、下端が第3線(65)にぴったり収まる
+                    else {
+                        text.setAttribute("font-size", "52px");
+                        text.setAttribute("y", "65.0");
+                    }
+                } else {
+                    // 大文字 (すべての文字が第1線[y=25]〜第3線[y=65]に100%きれいに接する)
+                    text.setAttribute("font-size", "55px");
+                    text.setAttribute("y", "64.5");
+                }
+
+                text.textContent = char;
+                svg.appendChild(text);
+
+                card.appendChild(svg);
+                grid.appendChild(card);
+            });
+        }
+
+        // --- タップされたときの成否判定 ---
+        function handleChoice(selectedChar, cardElement) {
+            if (!gameActive) return;
+
+            const isCorrect = (selectedChar === currentAnswer);
+            gameActive = false;
+
+            showFeedbackEffect(isCorrect, cardElement);
+
+            if (isCorrect) {
+                playSound('correct');
+                setTimeout(() => {
+                    currentQuestionIdx++;
+                    gameActive = true;
+                    nextQuestion();
+                }, 1300);
+            } else {
+                playSound('wrong');
+                cardElement.classList.add("shake-animation", "opacity-40", "pointer-events-none");
+                setTimeout(() => {
+                    cardElement.classList.remove("shake-animation");
+                    gameActive = true;
+                }, 1000);
+            }
+        }
+
+        // --- 正解・不正解のビジュアルフィードバック ---
+        function showFeedbackEffect(isCorrect, cardElement) {
+            const overlay = document.getElementById('feedback-overlay');
+            const symbol = document.getElementById('feedback-symbol');
+            const fbTextDisplay = document.getElementById('feedback-display');
+
+            if (isCorrect) {
+                cardElement.classList.remove('border-indigo-100', 'hover:border-indigo-400');
+                cardElement.classList.add('border-emerald-500', 'bg-emerald-50', 'ring-4', 'ring-emerald-200');
+
+                symbol.textContent = "⭕";
+                symbol.className = "text-emerald-500 font-bold transform scale-100 transition-transform duration-200 text-9xl text-shadow-md";
+                overlay.classList.remove('opacity-0');
+                overlay.classList.add('opacity-100');
+
+                fbTextDisplay.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-500"></i> <span class="text-emerald-600">せいかい！</span>`;
+                fbTextDisplay.className = "text-center font-bold text-lg flex items-center justify-center gap-2 px-4 py-1 rounded-full bg-emerald-50 border border-emerald-200";
+
+            } else {
+                cardElement.classList.remove('border-indigo-100', 'hover:border-indigo-400');
+                cardElement.classList.add('border-rose-400', 'bg-rose-50');
+
+                symbol.textContent = "❌";
+                symbol.className = "text-rose-500 font-bold transform scale-100 transition-transform duration-200 text-9xl text-shadow-md";
+                overlay.classList.remove('opacity-0');
+                overlay.classList.add('opacity-100');
+
+                fbTextDisplay.innerHTML = `<i class="fa-solid fa-circle-xmark text-rose-500"></i> <span class="text-rose-600">ちがうよ！もう一回</span>`;
+                fbTextDisplay.className = "text-center font-bold text-lg flex items-center justify-center gap-2 px-4 py-1 rounded-full bg-rose-50 border border-rose-200";
+            }
+
+            setTimeout(() => {
+                overlay.classList.remove('opacity-100');
+                overlay.classList.add('opacity-0');
+            }, 800);
+        }
+
+        // --- ゲームクリア ---
+        function endGame() {
+            gameActive = false;
+            clearInterval(timerInterval);
+
+            const clearTimeSec = Math.floor((Date.now() - startTime) / 1000);
+            document.getElementById('clear-time').textContent = clearTimeSec;
+
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('score-display').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
